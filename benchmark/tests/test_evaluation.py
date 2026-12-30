@@ -9,7 +9,6 @@ from benchmark.encoders.OHE import ohe_encode_dataset
 from benchmark.models.model_defs import OHE_separateCNN
 from benchmark.main import ImmunoDataset, objective 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 class Test_model_evaluation: 
 
