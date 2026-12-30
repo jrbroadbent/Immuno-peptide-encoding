@@ -27,6 +27,7 @@ def check_response(response):
         print(response.json())
         raise
 
+
 def query_tcell_epitope():
     base_uri='https://query-api.iedb.org'
     table_name='tcell_search'
@@ -123,9 +124,25 @@ def query_uniprot(uniprot_ids, poll_interval=2):
 
     return sequences
 
+def filter(df, colname1="mhc_allele_resolution", colname2="linear_sequence_length", colname3="assay_description", targetcol="immunogenicity"):
+    """
+    Conducts three filtering steps to the dataset. 
+    1. Filter for allele-level HLA resolution
+    2. filter by linear sequence length (only 9 and 10)
+    3. Format assay description values to either "Positive" or "Negative"
+    """
+    df = df[df[colname1].str.contains(r"(\b2\s+chain)", case=False, na=False)]
+    df = df[df[colname2].isin([9, 10])]
+    df[targetcol] = df[colname3].str.extract(r"([Pp]ositive|[Nn]egative)", expand=False)
+    return df
 
-#### working on quicker algorithm ####
-def remove_repeats(df, colname1="linear_sequence", colname2="mhc_restriction", targetcol="Immunogenicity"): 
+#### inefficient algorithm - could be improved ####
+def remove_repeats(df, colname1="linear_sequence", colname2="mhc_restriction", targetcol="immunogenicity"): 
+    """
+    Remove repeated peptide-HLA pairs, leaving a single combined entry or removing all entries.
+    Majority value for assay outcome across repeats is used for the combined entry.
+    If no majority then all repeats are removed, rather than being combined into a single entry.
+    """
     seq = set(df[colname1])
     hla = set(df[colname2])
 
@@ -166,12 +183,6 @@ def remove_repeats(df, colname1="linear_sequence", colname2="mhc_restriction", t
         df = df.set_index(pd.Index(range(df.shape[0])))
 
     return df
-
-
-def get_parents():
-    parents = {}
-
-    return parents 
 
 
 def create_fasta(sequences):
@@ -225,15 +236,7 @@ if __name__ == '__main__':
 
 
     #### Filter #### 
-    # drop entries with NAs in mhc_restriction or assay_description (shouldn't be any) 
-    # filter by mhc allele resolution? (only take 2 chain resolution?)
-    # filter by linear sequence length (only 9 and 10)
-    # process assay description column - if contains positive assign "Positive" if contains negative assign "Negative"
-    # remove repeats (same peptide-HLA pair)
-    
-    dataset = dataset[dataset["mhc_allele_resolution"].str.contains(r"(\b2\s+chain)", case=False, na=False)]
-    dataset = dataset[dataset["linear_sequence_length"].isin([9, 10])]
-    dataset["immunogenicity"] = dataset["assay_description"].str.extract(r"([Pp]ositive|[Nn]egative)", expand=False)
+    dataset = filter(dataset)
     dataset = remove_repeats(dataset)
     dataset = dataset.set_index(pd.Index(range(dataset.shape[0])))
     
